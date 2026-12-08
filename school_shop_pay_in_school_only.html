@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Shop | متجر المدرسة</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Cairo for clean English + Arabic typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome for crisp UI icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Cairo', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+  <!-- Toast / Message Box Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- 1. FIRST-VISIT NAME ONBOARDING MODAL (No email, no phone!) -->
+  <div id="welcome-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-slate-100 transform transition-all">
+      <div class="w-16 h-16 bg-brand-100 text-brand-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-5 shadow-inner">
+        <i class="fa-solid fa-graduation-cap"></i>
+      </div>
+      <h2 class="text-2xl font-extrabold text-center text-slate-900">Welcome to School Shop!</h2>
+      <p class="text-center text-brand-600 font-semibold text-sm mt-1">أهلاً بك في متجر المدرسة</p>
+      <p class="text-center text-slate-500 text-sm mt-3 leading-relaxed">
+        Enter your name to start shopping. No email or phone number needed!
+        <br>
+        <span class="text-xs text-slate-400">اكتب اسمك فقط للبدء — بدون إيميل أو رقم هاتف</span>
+      </p>
+
+      <form id="welcome-form" class="mt-6 space-y-4">
+        <div>
+          <label for="buyer-name-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            Your Name / اسمك
+          </label>
+          <input
+            type="text"
+            id="buyer-name-input"
+            required
+            maxlength="40"
+            placeholder="e.g., Omar Ahmed / عمر أحمد"
+            class="w-full px-4 py-3.5 rounded-2xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 outline-none text-slate-900 font-medium transition"
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full py-3.5 px-6 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2"
+        >
+          <span>Start Shopping / ابدأ التسوق</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('store')">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-brand-600/20">
+          <i class="fa-solid fa-store text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none">School Shop</h1>
+          <span class="text-[11px] sm:text-xs font-medium text-emerald-600 flex items-center gap-1 mt-1">
+            <i class="fa-solid fa-school text-[10px]"></i> Pay in School Only • الدفع في المدرسة فقط
+          </span>
+        </div>
+      </div>
+
+      <!-- User Greeting & Cart Action -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Active User Pill -->
+        <button
+          onclick="openNameModal()"
+          title="Change Name / تغيير الاسم"
+          class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-3 py-2 rounded-2xl text-xs sm:text-sm font-semibold transition"
+        >
+          <span class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold" id="header-user-avatar">S</span>
+          <span class="max-w-[90px] sm:max-w-[150px] truncate" id="header-user-name">Student</span>
+          <i class="fa-solid fa-pen text-[10px] text-slate-400"></i>
+        </button>
+
+        <!-- My Orders Quick Button -->
+        <button
+          onclick="openMyOrdersModal()"
+          class="hidden sm:flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-3.5 py-2 rounded-2xl text-sm font-semibold transition"
+        >
+          <i class="fa-solid fa-receipt text-brand-600"></i>
+          <span>My Orders</span>
+        </button>
+
+        <!-- Cart Button -->
+        <button
+          onclick="toggleCartDrawer(true)"
+          class="relative flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-2xl text-sm font-bold shadow-md shadow-brand-600/20 transition active:scale-95"
+        >
+          <i class="fa-solid fa-cart-shopping"></i>
+          <span class="hidden sm:inline">Cart</span>
+          <span id="cart-badge" class="bg-white text-brand-700 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== STOREFRONT VIEW ==================== -->
+    <section id="store-view" class="space-y-6">
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-brand-600/15 relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold mb-3">
+            <i class="fa-solid fa-circle-check text-emerald-300"></i>
+            Cash on Pickup at School • الدفع نقداً في المدرسة فقط
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Everything you need for school, reserved in seconds.
+          </h2>
+          <p class="text-indigo-100 text-sm sm:text-base mt-2">
+            Pick your items, choose quantities, optionally attach a note or image, and pay in cash when you collect your order at school!
+          </p>
+        </div>
+        <!-- Decorative Circles -->
+        <div class="absolute -right-12 -bottom-12 w-56 h-56 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute right-16 -top-10 w-36 h-36 bg-purple-400/20 rounded-full blur-xl pointer-events-none"></div>
+      </div>
+
+      <!-- Search & Category Filter Bar -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white p-3.5 rounded-3xl border border-slate-200/80 shadow-sm">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input
+            type="text"
+            id="search-input"
+            oninput="renderStoreProducts()"
+            placeholder="Search notebooks, pens, snacks... / ابحث عن منتج"
+            class="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-brand-500 outline-none text-sm transition"
+          />
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="category-filters">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <!-- Product cards rendered here -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="empty-store-state" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200/70">
+        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3">
+          <i class="fa-solid fa-box-open"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800">No matching products found</h3>
+        <p class="text-sm text-slate-500 mt-1">Try clearing your search or selecting another category.</p>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+    <section id="admin-view" class="hidden space-y-8">
+      <!-- Admin Header Bar -->
+      <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+        <div>
+          <div class="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider mb-1">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Admin Control Panel • لوحة تحكم الأدمن</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">Store Inventory & Student Orders</h2>
+          <p class="text-slate-400 text-sm mt-1">Add new products with images, monitor remaining stock counts, and view all customer orders.</p>
+        </div>
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button
+            onclick="switchView('store')"
+            class="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-store"></i>
+            <span>Back to Shop</span>
+          </button>
+          <button
+            onclick="logoutAdmin()"
+            class="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-sm font-semibold transition flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Lock Admin</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Stats Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="admin-stats-grid">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="flex gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 w-fit">
+        <button
+          id="tab-btn-orders"
+          onclick="switchAdminTab('orders')"
+          class="px-5 py-2.5 rounded-xl text-sm font-bold transition bg-brand-600 text-white shadow-sm flex items-center gap-2"
+        >
+          <i class="fa-solid fa-clipboard-list"></i>
+          <span>Orders (الطلبات)</span>
+          <span id="admin-orders-count-badge" class="bg-white/20 px-2 py-0.5 rounded-full text-xs">0</span>
+        </button>
+        <button
+          id="tab-btn-products"
+          onclick="switchAdminTab('products')"
+          class="px-5 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100 flex items-center gap-2"
+        >
+          <i class="fa-solid fa-boxes-stacked"></i>
+          <span>Products & Stock (المنتجات والكمية)</span>
+        </button>
+      </div>
+
+      <!-- ADMIN TAB 1: CUSTOMER ORDERS (WHO, WHAT, WHEN) -->
+      <div id="admin-tab-orders" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-extrabold text-slate-900">
+            Incoming Orders • <span class="text-brand-600">مين طلب، طلب إيه، وطلب إمتى</span>
+          </h3>
+          <button
+            onclick="clearAllOrdersPrompt()"
+            id="clear-orders-btn"
+            class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition"
+          >
+            <i class="fa-solid fa-trash-can mr-1"></i> Clear Completed
+          </button>
+        </div>
+
+        <div id="admin-orders-list" class="space-y-4">
+          <!-- Orders populated here -->
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 2: ADD & MANAGE PRODUCTS + STOCK COUNTS -->
+      <div id="admin-tab-products" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Add / Edit Product Form (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm h-fit">
+          <div class="flex items-center justify-between mb-4">
+            <h3 id="product-form-title" class="text-lg font-extrabold text-slate-900">
+              <i class="fa-solid fa-plus-circle text-brand-600 mr-1.5"></i> Add New Product / إضافة منتج
+            </h3>
+            <button
+              type="button"
+              id="cancel-edit-btn"
+              onclick="resetProductForm()"
+              class="hidden text-xs font-bold text-slate-500 hover:text-slate-700 bg-slate-100 px-3 py-1 rounded-xl"
+            >
+              Cancel Edit
+            </button>
+          </div>
+
+          <form id="admin-product-form" class="space-y-4">
+            <input type="hidden" id="edit-product-id" />
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Product Name / اسم المنتج *</label>
+              <input
+                type="text"
+                id="prod-name"
+                required
+                placeholder="e.g., Spiral Notebook 100 Pages"
+                class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 focus:border-brand-500 outline-none text-sm"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Price (EGP) / السعر *</label>
+                <input
+                  type="number"
+                  id="prod-price"
+                  required
+                  min="0.5"
+                  step="0.5"
+                  placeholder="25"
+                  class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 focus:border-brand-500 outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Available Qty / الكمية *</label>
+                <input
+                  type="number"
+                  id="prod-stock"
+                  required
+                  min="0"
+                  step="1"
+                  placeholder="20"
+                  class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 focus:border-brand-500 outline-none text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Category / القسم</label>
+              <select
+                id="prod-category"
+                class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 focus:border-brand-500 outline-none text-sm bg-white"
+              >
+                <option value="Stationery">Stationery (أدوات مدرسية)</option>
+                <option value="Books">Books & Notebooks (كشاكيل وكتب)</option>
+                <option value="Snacks">Snacks & Drinks (سناكس ومشروبات)</option>
+                <option value="Accessories">Accessories (إكسسوارات)</option>
+                <option value="Other">Other (أخرى)</option>
+              </select>
+            </div>
+
+            <!-- Image Upload OR URL -->
+            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-3">
+              <label class="block text-xs font-bold uppercase text-slate-600">
+                Product Image / صورة المنتج
+              </label>
+
+              <div class="flex flex-col gap-2">
+                <label class="cursor-pointer flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-dashed border-brand-400 hover:bg-brand-50 text-brand-700 text-xs font-bold transition">
+                  <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+                  <span>Upload Image from Device / ارفع صورة</span>
+                  <input type="file" id="prod-image-file" accept="image/*" class="hidden" onchange="handleAdminImageUpload(event)" />
+                </label>
+
+                <div class="text-center text-[11px] text-slate-400 font-semibold">— OR paste image link —</div>
+
+                <input
+                  type="url"
+                  id="prod-image-url"
+                  placeholder="https://example.com/image.jpg"
+                  oninput="handleAdminImageUrlInput(this.value)"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-500 outline-none text-xs"
+                />
+              </div>
+
+              <!-- Live Image Preview -->
+              <div id="admin-image-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-white h-36 flex items-center justify-center">
+                <img id="admin-image-preview" src="" alt="Preview" class="max-h-full max-w-full object-contain" />
+                <button
+                  type="button"
+                  onclick="clearAdminImage()"
+                  class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow"
+                >
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="product-submit-btn"
+              class="w-full py-3.5 px-5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl shadow-lg shadow-brand-600/20 transition flex items-center justify-center gap-2"
+            >
+              <i class="fa-solid fa-check"></i>
+              <span>Save Product / حفظ المنتج</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Inventory List & Live Stock Counter (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">Current Inventory • الكميات الموجودة</h3>
+              <p class="text-xs text-slate-500">Live remaining count for every product in your shop</p>
+            </div>
+            <span id="inventory-total-badge" class="bg-brand-50 text-brand-700 text-xs font-extrabold px-3 py-1.5 rounded-xl">
+              0 Items
+            </span>
+          </div>
+
+          <div id="admin-inventory-list" class="space-y-3 max-h-[650px] overflow-y-auto pr-1">
+            <!-- Inventory items rendered here -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SHOPPING CART & CHECKOUT DRAWER ==================== -->
+  <div id="cart-drawer-backdrop" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden transition-opacity" onclick="toggleCartDrawer(false)"></div>
+  <aside
+    id="cart-drawer"
+    class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col"
+  >
+    <!-- Drawer Header -->
+    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-bag-shopping text-brand-600"></i>
+          <span>Your Order / سلة المشتريات</span>
+        </h3>
+        <p class="text-xs text-slate-500 mt-0.5">Ordering as: <strong class="text-slate-800" id="cart-buyer-name">Student</strong></p>
+      </div>
+      <button onclick="toggleCartDrawer(false)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Body: Cart Items + Checkout Details -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Items List -->
+      <div id="cart-items-container" class="space-y-3">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Checkout Section (Shown when cart has items) -->
+      <div id="checkout-details-box" class="hidden space-y-4 pt-4 border-t border-slate-100">
+        <!-- Payment Method Banner (Pay in School Only - NO email/phone!) -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-school"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-extrabold text-emerald-900">Pay in the School Only</h4>
+            <p class="text-xs text-emerald-700 font-semibold">الدفع في المدرسة فقط عند الاستلام</p>
+            <p class="text-[11px] text-emerald-600 mt-1">No online card, email, or phone number required.</p>
+          </div>
+        </div>
+
+        <!-- Optional Image Upload at Checkout (e.g., custom design, receipt, reference photo) -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
+          <label class="block text-xs font-bold text-slate-700">
+            <i class="fa-regular fa-image text-brand-600 mr-1"></i>
+            Attach Image (Optional) / إضافة صورة مع الطلب (اختياري)
+          </label>
+          <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-dashed border-slate-300 hover:border-brand-500 text-slate-600 hover:text-brand-600 text-xs font-semibold transition">
+            <i class="fa-solid fa-camera"></i>
+            <span>Choose Image / اختر صورة</span>
+            <input type="file" id="order-image-input" accept="image/*" class="hidden" onchange="handleOrderImageUpload(event)" />
+          </label>
+          <div id="order-image-preview-wrap" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-white p-1">
+            <img id="order-image-preview" src="" alt="Order attachment" class="max-h-32 mx-auto rounded-lg object-contain" />
+            <button
+              type="button"
+              onclick="clearOrderImage()"
+              class="absolute top-2 right-2 w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Short Note -->
+        <div>
+          <label for="order-note-input" class="block text-xs font-bold text-slate-700 mb-1">
+            Order Note or Class (Optional) / ملاحظة أو الفصل (اختياري)
+          </label>
+          <input
+            type="text"
+            id="order-note-input"
+            maxlength="100"
+            placeholder="e.g., Grade 8B - Break time / فصل 2/3"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 outline-none text-xs"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Footer: Total & Place Order Button -->
+    <div id="cart-footer" class="hidden p-5 border-t border-slate-200 bg-slate-50 space-y-3">
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-slate-500 font-medium">Total Items:</span>
+        <span id="cart-total-qty" class="font-bold text-slate-800">0</span>
+      </div>
+      <div class="flex items-center justify-between text-lg font-extrabold text-slate-900">
+        <span>Total (Pay in School):</span>
+        <span id="cart-total-price" class="text-brand-600">0 EGP</span>
+      </div>
+      <button
+        onclick="placeOrder()"
+        class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2"
+      >
+        <i class="fa-solid fa-check-circle"></i>
+        <span>Confirm Order • تأكيد الطلب</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== ADMIN PASSWORD MODAL (AT BOTTOM BUTTON CLICK) ==================== -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 sm:p-7 border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <h3 class="text-xl font-extrabold text-slate-900">Admin Access</h3>
+      <p class="text-xs text-slate-500 mt-1">Enter the admin password only. No email or phone required.</p>
+
+      <form id="admin-login-form" class="mt-5 space-y-4">
+        <div>
+          <label for="admin-password-input" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+            Password / كلمة السر
+          </label>
+          <input
+            type="password"
+            id="admin-password-input"
+            required
+            placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 outline-none text-sm"
+          />
+          <p id="admin-login-error" class="hidden text-xs font-bold text-rose-600 mt-2">
+            <i class="fa-solid fa-circle-exclamation mr-1"></i> Incorrect password! Please try again.
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 px-5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl transition flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-unlock-keyhole"></i>
+          <span>Enter Admin Panel</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ORDER RECEIPT / CONFIRMATION MODAL ==================== -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-7 text-center border border-slate-100">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-4">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h3 class="text-2xl font-extrabold text-slate-900">Order Confirmed!</h3>
+      <p class="text-sm font-bold text-emerald-600 mt-1">تم تسجيل طلبك بنجاح — الدفع في المدرسة فقط</p>
+
+      <div id="receipt-summary" class="mt-5 bg-slate-50 rounded-2xl p-4 text-left text-xs space-y-2 border border-slate-200/80">
+        <!-- Populated dynamically -->
+      </div>
+
+      <button
+        onclick="closeReceiptModal()"
+        class="mt-6 w-full py-3 px-6 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl transition"
+      >
+        Done / العودة للمتجر
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== BUYER "MY ORDERS" MODAL ==================== -->
+  <div id="my-orders-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border border-slate-100 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-900">
+          <i class="fa-solid fa-receipt text-brand-600 mr-1.5"></i> My Orders / طلباتي
+        </h3>
+        <button onclick="closeMyOrdersModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="my-orders-list" class="flex-1 overflow-y-auto py-4 space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER WITH ADMIN BUTTON AT THE BOTTOM ==================== -->
+  <footer class="bg-white border-t border-slate-200/80 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-center sm:text-left">
+        <p class="text-sm font-bold text-slate-800">School Shop • متجر المدرسة</p>
+        <p class="text-xs text-slate-500 mt-0.5">Payment Method: <span class="font-semibold text-emerald-600">Pay in the School Only (الدفع في المدرسة فقط)</span></p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button
+          onclick="openMyOrdersModal()"
+          class="sm:hidden px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+        >
+          <i class="fa-solid fa-receipt mr-1"></i> My Orders
+        </button>
+
+        <!-- ADMIN BUTTON AT THE BOTTOM -->
+        <button
+          id="bottom-admin-btn"
+          onclick="handleAdminButtonClick()"
+          class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-2"
+        >
+          <i class="fa-solid fa-user-shield text-amber-400"></i>
+          <span>Admin</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /**
+     * Storage Keys & Constants
+     */
+    const STORAGE_KEYS = {
+      PRODUCTS: 'school_shop_products_v1',
+      ORDERS: 'school_shop_orders_v1',
+      USER_NAME: 'school_shop_user_name_v1'
+    };
+
+    const ADMIN_PASSWORD = 'shopping';
+
+    /**
+     * Helper to generate crisp inline SVG data URIs for default products
+     * so images always render reliably offline/online without broken links.
+     */
+    function makeProductSVG(bgHex, accentHex, emoji, label) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+        <rect width="400" height="300" fill="${bgHex}"/>
+        <circle cx="200" cy="130" r="78" fill="${accentHex}" opacity="0.18"/>
+        <text x="200" y="152" font-size="76" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+        <text x="200" y="248" font-family="sans-serif" font-weight="bold" font-size="18" fill="#334155" text-anchor="middle">${label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    /**
+     * Default Seed Products
+     */
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 'prod-1',
+        name: 'Spiral Hardcover Notebook (120 Pages)',
+        price: 35,
+        stock: 25,
+        category: 'Books',
+        image: makeProductSVG('#eef2ff', '#4f46e5', '📓', 'Spiral Notebook')
+      },
+      {
+        id: 'prod-2',
+        name: 'Blue Gel Pen Pack (3 Pens)',
+        price: 20,
+        stock: 40,
+        category: 'Stationery',
+        image: makeProductSVG('#ecfeff', '#0891b2', '🖊️', 'Blue Gel Pens')
+      },
+      {
+        id: 'prod-3',
+        name: 'Geometry & Ruler Math Set',
+        price: 45,
+        stock: 15,
+        category: 'Stationery',
+        image: makeProductSVG('#fef3c7', '#d97706', '📐', 'Geometry Set')
+      },
+      {
+        id: 'prod-4',
+        name: 'Chocolate Croissant & Juice Combo',
+        price: 30,
+        stock: 18,
+        category: 'Snacks',
+        image: makeProductSVG('#fff1f2', '#e11d48', '🥐', 'Break Snack Combo')
+      },
+      {
+        id: 'prod-5',
+        name: 'Insulated School Water Bottle',
+        price: 85,
+        stock: 10,
+        category: 'Accessories',
+        image: makeProductSVG('#ecfdf5', '#059669', '🍶', 'Water Bottle')
+      },
+      {
+        id: 'prod-6',
+        name: 'Pastel Highlighter Markers (4 Colors)',
+        price: 40,
+        stock: 22,
+        category: 'Stationery',
+        image: makeProductSVG('#faf5ff', '#9333ea', '🖍️', 'Highlighter Pack')
+      }
+    ];
+
+    /**
+     * Application State
+     */
+    let products = [];
+    let orders = [];
+    let cart = []; // [{ productId, qty }]
+    let currentUserName = '';
+    let selectedCategory = 'All';
+    let isAdminAuthenticated = false;
+    let adminUploadedImageData = '';
+    let orderUploadedImageData = '';
+
+    /**
+     * Initialize App on Window Load
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDataFromStorage();
+      checkUserOnboarding();
+      renderCategories();
+      renderStoreProducts();
+      updateCartUI();
+    });
+
+    /**
+     * Load & Save Persistence Helpers
+     */
+    function loadDataFromStorage() {
+      try {
+        const storedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+        products = storedProducts ? JSON.parse(storedProducts) : [...DEFAULT_PRODUCTS];
+        if (!storedProducts) {
+          saveProducts();
+        }
+
+        const storedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+        orders = storedOrders ? JSON.parse(storedOrders) : [];
+
+        const storedName = localStorage.getItem(STORAGE_KEYS.USER_NAME);
+        if (storedName && storedName.trim()) {
+          currentUserName = storedName.trim();
+        }
+      } catch (err) {
+        console.error('Storage error:', err);
+        products = [...DEFAULT_PRODUCTS];
+        orders = [];
+      }
+    }
+
+    function saveProducts() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+      } catch (e) {
+        showToast('Storage full! Try using a smaller image.', 'error');
+      }
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+      } catch (e) {
+        showToast('Storage limit reached while saving order.', 'error');
+      }
+    }
+
+    /**
+     * Toast Notification System (Replaces alert)
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-300',
+        info: 'bg-brand-600 text-white border-brand-300'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-exclamation text-white',
+        info: 'fa-circle-info text-white'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border-l-4 text-xs sm:text-sm font-semibold transition-all transform translate-y-0 ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.success} text-base"></i>
+        <span class="flex-1">${escapeHTML(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /**
+     * 1. FIRST-VISIT NAME ONBOARDING
+     */
+    function checkUserOnboarding() {
+      if (!currentUserName) {
+        openNameModal();
+      } else {
+        updateUserUI();
+      }
+    }
+
+    function openNameModal() {
+      const modal = document.getElementById('welcome-modal');
+      const input = document.getElementById('buyer-name-input');
+      input.value = currentUserName || '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    document.getElementById('welcome-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('buyer-name-input');
+      const name = input.value.trim();
+      if (!name) return;
+
+      currentUserName = name;
+      localStorage.setItem(STORAGE_KEYS.USER_NAME, currentUserName);
+      updateUserUI();
+
+      const modal = document.getElementById('welcome-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      showToast(`Welcome, ${currentUserName}!`, 'success');
+    });
+
+    function updateUserUI() {
+      document.getElementById('header-user-name').textContent = currentUserName || 'Student';
+      document.getElementById('header-user-avatar').textContent = (currentUserName || 'S').charAt(0).toUpperCase();
+      document.getElementById('cart-buyer-name').textContent = currentUserName || 'Student';
+    }
+
+    /**
+     * 2. STOREFRONT RENDERING & FILTERING
+     */
+    function renderCategories() {
+      const categories = ['All', 'Stationery', 'Books', 'Snacks', 'Accessories', 'Other'];
+      const container = document.getElementById('category-filters');
+      container.innerHTML = categories.map(cat => {
+        const active = selectedCategory === cat;
+        return `
+          <button
+            onclick="selectCategory('${cat}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+              active
+                ? 'bg-brand-600 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+            }"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderStoreProducts();
+    }
+
+    function renderStoreProducts() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const grid = document.getElementById('products-grid');
+      const emptyState = document.getElementById('empty-store-state');
+
+      const filtered = products.filter(p => {
+        const matchesCat = selectedCategory === 'All' || p.category === selectedCategory;
+        const matchesQuery = p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(product => {
+        const outOfStock = product.stock <= 0;
+        const inCartItem = cart.find(c => c.productId === product.id);
+        const inCartQty = inCartItem ? inCartItem.qty : 0;
+
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col">
+            <!-- Image Container -->
+            <div class="relative h-48 bg-slate-100 overflow-hidden">
+              <img
+                src="${product.image || makeProductSVG('#f1f5f9', '#64748b', '📦', product.name)}"
+                alt="${escapeHTML(product.name)}"
+                onerror="this.src='${makeProductSVG('#f1f5f9', '#64748b', '📦', 'Product')}'"
+                class="w-full h-full object-cover ${outOfStock ? 'opacity-50 grayscale' : ''}"
+              />
+              <!-- Category Pill -->
+              <span class="absolute top-3 left-3 bg-white/90 backdrop-blur-xs text-slate-700 text-[11px] font-bold px-2.5 py-1 rounded-xl shadow-xs">
+                ${escapeHTML(product.category)}
+              </span>
+
+              <!-- Stock Badge -->
+              <span class="absolute top-3 right-3 text-[11px] font-extrabold px-2.5 py-1 rounded-xl shadow-xs ${
+                outOfStock
+                  ? 'bg-rose-600 text-white'
+                  : product.stock <= 5
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-emerald-600 text-white'
+              }">
+                ${outOfStock ? 'Out of Stock' : `Available: ${product.stock}`}
+              </span>
+            </div>
+
+            <!-- Card Content -->
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2">${escapeHTML(product.name)}</h3>
+                <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
+                  <i class="fa-solid fa-school text-emerald-600"></i> Pay in school only
+                </p>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs text-slate-400 block">Price</span>
+                  <span class="text-lg font-extrabold text-brand-600">${product.price} <small class="text-xs font-bold">EGP</small></span>
+                </div>
+
+                ${
+                  outOfStock
+                    ? `<button disabled class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">
+                        Sold Out
+                      </button>`
+                    : `<button
+                        onclick="addToCart('${product.id}')"
+                        class="px-4 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-bold shadow-md shadow-brand-600/20 transition flex items-center gap-1.5"
+                      >
+                        <i class="fa-solid fa-cart-plus"></i>
+                        <span>${inCartQty > 0 ? `In Cart (${inCartQty})` : 'Add to Cart'}</span>
+                      </button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 3. SHOPPING CART & "PAY IN THE SCHOOL ONLY" CHECKOUT
+     */
+    function addToCart(productId) {
+      if (!currentUserName) {
+        openNameModal();
+        return;
+      }
+
+      const product = products.find(p => p.id === productId);
+      if (!product || product.stock <= 0) {
+        showToast('Sorry, this item is out of stock.', 'error');
+        return;
+      }
+
+      const existing = cart.find(item => item.productId === productId);
+      if (existing) {
+        if (existing.qty >= product.stock) {
+          showToast(`Only ${product.stock} available in stock!`, 'info');
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cart.push({ productId, qty: 1 });
+      }
+
+      updateCartUI();
+      renderStoreProducts();
+      showToast(`Added "${product.name}" to your order`, 'success');
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = cart.findIndex(item => item.productId === productId);
+      if (idx === -1) return;
+
+      const product = products.find(p => p.id === productId);
+      const maxStock = product ? product.stock : 0;
+      const newQty = cart[idx].qty + delta;
+
+      if (newQty <= 0) {
+        cart.splice(idx, 1);
+      } else if (newQty > maxStock) {
+        showToast(`Maximum available quantity is ${maxStock}`, 'info');
+        return;
+      } else {
+        cart[idx].qty = newQty;
+      }
+
+      updateCartUI();
+      renderStoreProducts();
+    }
+
+    function toggleCartDrawer(open) {
+      const backdrop = document.getElementById('cart-drawer-backdrop');
+      const drawer = document.getElementById('cart-drawer');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        setTimeout(() => drawer.classList.remove('translate-x-full'), 10);
+      } else {
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => backdrop.classList.add('hidden'), 300);
+      }
+    }
+
+    function updateCartUI() {
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-badge').textContent = totalItems;
+
+      const container = document.getElementById('cart-items-container');
+      const checkoutBox = document.getElementById('checkout-details-box');
+      const footer = document.getElementById('cart-footer');
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12">
+            <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3">
+              <i class="fa-solid fa-basket-shopping"></i>
+            </div>
+            <p class="font-bold text-slate-700 text-sm">Your cart is empty</p>
+            <p class="text-xs text-slate-400 mt-1">Add products from the shop to order.</p>
+          </div>
+        `;
+        checkoutBox.classList.add('hidden');
+        footer.classList.add('hidden');
+        return;
+      }
+
+      let totalPrice = 0;
+      container.innerHTML = cart.map(item => {
+        const product = products.find(p => p.id === item.productId);
+        if (!product) return '';
+        const subtotal = product.price * item.qty;
+        totalPrice += subtotal;
+
+        return `
+          <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/70">
+            <img
+              src="${product.image}"
+              alt="${escapeHTML(product.name)}"
+              class="w-14 h-14 rounded-xl object-cover bg-white border border-slate-200 shrink-0"
+            />
+            <div class="flex-1 min-w-0">
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHTML(product.name)}</h4>
+              <p class="text-xs font-semibold text-brand-600 mt-0.5">${product.price} EGP × ${item.qty} = <strong>${subtotal} EGP</strong></p>
+              <p class="text-[10px] text-slate-400">In stock: ${product.stock}</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1">
+              <button onclick="updateCartQty('${product.id}', -1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center">-</button>
+              <span class="w-6 text-center text-xs font-extrabold">${item.qty}</span>
+              <button onclick="updateCartQty('${product.id}', 1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cart-total-qty').textContent = totalItems;
+      document.getElementById('cart-total-price').textContent = `${totalPrice} EGP`;
+      checkoutBox.classList.remove('hidden');
+      footer.classList.remove('hidden');
+    }
+
+    /**
+     * Handle Optional Buyer Image Upload at Checkout
+     */
+    function handleOrderImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      compressImageFile(file, 600, 0.75, (dataUrl) => {
+        orderUploadedImageData = dataUrl;
+        document.getElementById('order-image-preview').src = dataUrl;
+        document.getElementById('order-image-preview-wrap').classList.remove('hidden');
+      });
+    }
+
+    function clearOrderImage() {
+      orderUploadedImageData = '';
+      document.getElementById('order-image-input').value = '';
+      document.getElementById('order-image-preview-wrap').classList.add('hidden');
+    }
+
+    /**
+     * Place Order -> Deduct Stock -> Record Who, What, When
+     */
+    function placeOrder() {
+      if (!currentUserName) {
+        openNameModal();
+        return;
+      }
+      if (cart.length === 0) return;
+
+      // Validate stock availability first
+      for (const item of cart) {
+        const prod = products.find(p => p.id === item.productId);
+        if (!prod || prod.stock < item.qty) {
+          showToast(`Insufficient stock for "${prod ? prod.name : 'item'}".`, 'error');
+          return;
+        }
+      }
+
+      // Build order items & deduct stock
+      const orderItems = [];
+      let totalAmount = 0;
+
+      cart.forEach(item => {
+        const prod = products.find(p => p.id === item.productId);
+        prod.stock -= item.qty; // Automatically reduce remaining stock count
+        const subtotal = prod.price * item.qty;
+        totalAmount += subtotal;
+
+        orderItems.push({
+          productId: prod.id,
+          name: prod.name,
+          image: prod.image,
+          price: prod.price,
+          qty: item.qty,
+          subtotal
+        });
+      });
+
+      const now = new Date();
+      const formattedDateTime = now.toLocaleString('en-US', {
+        weekday: 'short',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const newOrder = {
+        id: 'ORD-' + Math.floor(100000 + Math.random() * 900000),
+        buyerName: currentUserName,
+        items: orderItems,
+        totalAmount,
+        paymentMethod: 'Pay in the School Only',
+        attachedImage: orderUploadedImageData || null,
+        note: document.getElementById('order-note-input').value.trim(),
+        timestamp: now.toISOString(),
+        displayTime: formattedDateTime,
+        status: 'Pending (Pay at School)'
+      };
+
+      orders.unshift(newOrder);
+      saveProducts();
+      saveOrders();
+
+      // Clear cart & temporary checkout fields
+      cart = [];
+      clearOrderImage();
+      document.getElementById('order-note-input').value = '';
+      updateCartUI();
+      renderStoreProducts();
+      toggleCartDrawer(false);
+
+      // Show Receipt Modal
+      showReceiptModal(newOrder);
+    }
+
+    function showReceiptModal(order) {
+      const summary = document.getElementById('receipt-summary');
+      summary.innerHTML = `
+        <div class="flex justify-between">
+          <span class="text-slate-500">Order ID:</span>
+          <span class="font-extrabold text-slate-900">${order.id}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Student Name:</span>
+          <span class="font-bold text-slate-900">${escapeHTML(order.buyerName)}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Date & Time:</span>
+          <span class="font-semibold text-slate-700">${escapeHTML(order.displayTime)}</span>
+        </div>
+        <div class="border-t border-slate-200 my-2 pt-2 space-y-1">
+          ${order.items.map(i => `
+            <div class="flex justify-between">
+              <span class="text-slate-700">${escapeHTML(i.name)} × <strong>${i.qty}</strong></span>
+              <span class="font-bold">${i.subtotal} EGP</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="border-t border-slate-200 pt-2 flex justify-between text-sm font-extrabold text-brand-600">
+          <span>Total to Pay at School:</span>
+          <span>${order.totalAmount} EGP</span>
+        </div>
+      `;
+
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReceiptModal() {
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Buyer "My Orders" History Modal
+     */
+    function openMyOrdersModal() {
+      const modal = document.getElementById('my-orders-modal');
+      const list = document.getElementById('my-orders-list');
+      const myOrders = orders.filter(o => o.buyerName.toLowerCase() === currentUserName.toLowerCase());
+
+      if (myOrders.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-10 text-slate-400">
+            <i class="fa-solid fa-receipt text-3xl mb-2"></i>
+            <p class="text-sm font-semibold text-slate-600">No orders yet for ${escapeHTML(currentUserName)}</p>
+          </div>
+        `;
+      } else {
+        list.innerHTML = myOrders.map(order => `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-brand-600">${order.id}</span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                order.status.includes('Completed')
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-800'
+              }">${escapeHTML(order.status)}</span>
+            </div>
+            <p class="text-[11px] text-slate-400"><i class="fa-regular fa-clock mr-1"></i>${escapeHTML(order.displayTime)}</p>
+            <div class="text-xs space-y-1 pt-1 border-t border-slate-200/70">
+              ${order.items.map(i => `
+                <div class="flex justify-between">
+                  <span>${escapeHTML(i.name)} × <strong>${i.qty}</strong></span>
+                  <span class="font-bold">${i.subtotal} EGP</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-slate-200/70 text-xs font-extrabold">
+              <span class="text-emerald-700">Pay in School Only</span>
+              <span class="text-slate-900">Total: ${order.totalAmount} EGP</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMyOrdersModal() {
+      const modal = document.getElementById('my-orders-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * 4. ADMIN ACCESS (BOTTOM BUTTON + PASSWORD 'shopping' ONLY)
+     */
+    function handleAdminButtonClick() {
+      if (isAdminAuthenticated) {
+        switchView('admin');
+        return;
+      }
+      const modal = document.getElementById('admin-login-modal');
+      const input = document.getElementById('admin-password-input');
+      document.getElementById('admin-login-error').classList.add('hidden');
+      input.value = '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function closeAdminLoginModal() {
+      const modal = document.getElementById('admin-login-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = document.getElementById('admin-password-input').value;
+      if (entered === ADMIN_PASSWORD) {
+        isAdminAuthenticated = true;
+        closeAdminLoginModal();
+        switchView('admin');
+        showToast('Admin unlocked! Welcome.', 'success');
+      } else {
+        document.getElementById('admin-login-error').classList.remove('hidden');
+      }
+    });
+
+    function logoutAdmin() {
+      isAdminAuthenticated = false;
+      switchView('store');
+      showToast('Admin locked.', 'info');
+    }
+
+    function switchView(view) {
+      const storeView = document.getElementById('store-view');
+      const adminView = document.getElementById('admin-view');
+
+      if (view === 'admin') {
+        storeView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        renderAdminDashboard();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        adminView.classList.add('hidden');
+        storeView.classList.remove('hidden');
+        renderStoreProducts();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function switchAdminTab(tab) {
+      const ordersTab = document.getElementById('admin-tab-orders');
+      const productsTab = document.getElementById('admin-tab-products');
+      const btnOrders = document.getElementById('tab-btn-orders');
+      const btnProducts = document.getElementById('tab-btn-products');
+
+      if (tab === 'orders') {
+        ordersTab.classList.remove('hidden');
+        productsTab.classList.add('hidden');
+        btnOrders.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition bg-brand-600 text-white shadow-sm flex items-center gap-2';
+        btnProducts.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100 flex items-center gap-2';
+      } else {
+        ordersTab.classList.add('hidden');
+        productsTab.classList.remove('hidden');
+        btnProducts.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition bg-brand-600 text-white shadow-sm flex items-center gap-2';
+        btnOrders.className = 'px-5 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:bg-slate-100 flex items-center gap-2';
+      }
+    }
+
+    /**
+     * 5. ADMIN DASHBOARD RENDERING (STATS, ORDERS, INVENTORY)
+     */
+    function renderAdminDashboard() {
+      renderAdminStats();
+      renderAdminOrders();
+      renderAdminInventory();
+    }
+
+    function renderAdminStats() {
+      const totalProducts = products.length;
+      const totalStockUnits = products.reduce((sum, p) => sum + Number(p.stock), 0);
+      const pendingOrders = orders.filter(o => !o.status.includes('Completed')).length;
+      const totalRevenue = orders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
+
+      document.getElementById('admin-orders-count-badge').textContent = orders.length;
+
+      document.getElementById('admin-stats-grid').innerHTML = `
+        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+          <span class="text-xs font-bold text-slate-400 uppercase">Total Orders</span>
+          <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${orders.length}</p>
+          <span class="text-xs font-semibold text-amber-600">${pendingOrders} pending at school</span>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+          <span class="text-xs font-bold text-slate-400 uppercase">Products Listed</span>
+          <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${totalProducts}</p>
+          <span class="text-xs font-semibold text-brand-600">Active catalog items</span>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+          <span class="text-xs font-bold text-slate-400 uppercase">Remaining Stock</span>
+          <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${totalStockUnits}</p>
+          <span class="text-xs font-semibold text-emerald-600">Total units available</span>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+          <span class="text-xs font-bold text-slate-400 uppercase">Expected School Cash</span>
+          <p class="text-2xl sm:text-3xl font-extrabold text-brand-600 mt-1">${totalRevenue} <small class="text-sm">EGP</small></p>
+          <span class="text-xs font-semibold text-slate-500">Pay in school only</span>
+        </div>
+      `;
+    }
+
+    /**
+     * Render Customer Orders for Admin (WHO ordered, WHAT they ordered, WHEN they ordered)
+     */
+    function renderAdminOrders() {
+      const list = document.getElementById('admin-orders-list');
+
+      if (orders.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-12 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto mb-3">
+              <i class="fa-solid fa-inbox"></i>
+            </div>
+            <h4 class="text-base font-bold text-slate-800">No Orders Yet / لا توجد طلبات حتى الآن</h4>
+            <p class="text-xs text-slate-500 mt-1">When students place an order, their name, items, quantities, and exact time will appear here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = orders.map(order => {
+        const isCompleted = order.status.includes('Completed');
+
+        return `
+          <div class="bg-white rounded-3xl border ${isCompleted ? 'border-emerald-200/80' : 'border-slate-200/90'} p-5 sm:p-6 shadow-sm space-y-4">
+            <!-- Top Row: WHO & WHEN -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-brand-100 text-brand-700 font-extrabold text-lg flex items-center justify-center shrink-0">
+                  ${escapeHTML(order.buyerName.charAt(0).toUpperCase())}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Buyer / الطالب:</span>
+                    <h4 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHTML(order.buyerName)}</h4>
+                    <span class="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-lg">${order.id}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                    <i class="fa-regular fa-calendar-check text-brand-500"></i>
+                    <span>Ordered at / وقت الطلب: <strong class="text-slate-700">${escapeHTML(order.displayTime)}</strong></span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 self-start sm:self-center">
+                <button
+                  onclick="toggleOrderStatus('${order.id}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    isCompleted
+                      ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                      : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                  }"
+                >
+                  <i class="fa-solid ${isCompleted ? 'fa-circle-check' : 'fa-clock'}"></i>
+                  <span>${escapeHTML(order.status)}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Middle Row: WHAT THEY ORDERED (Items + Quantities + Images) -->
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Ordered Items / الطلبات والكمية:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${order.items.map(item => `
+                  <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/60">
+                    <img src="${item.image}" alt="${escapeHTML(item.name)}" class="w-12 h-12 rounded-xl object-cover bg-white border border-slate-200 shrink-0" />
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-bold text-slate-900 truncate">${escapeHTML(item.name)}</p>
+                      <p class="text-xs text-slate-600 mt-0.5">
+                        Qty: <span class="font-extrabold text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded-md">${item.qty}</span>
+                        × ${item.price} EGP
+                      </p>
+                    </div>
+                    <span class="text-xs font-extrabold text-slate-800">${item.subtotal} EGP</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Optional Note & Attached Image from Buyer -->
+            ${
+              (order.note || order.attachedImage)
+                ? `<div class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                      ${order.note ? `<p class="text-xs text-slate-700"><strong class="text-indigo-900">Note / ملاحظة:</strong> ${escapeHTML(order.note)}</p>` : ''}
+                      <p class="text-[11px] text-indigo-600 font-semibold">Attached by buyer during checkout</p>
+                    </div>
+                    ${
+                      order.attachedImage
+                        ? `<a href="${order.attachedImage}" target="_blank" class="shrink-0">
+                            <img src="${order.attachedImage}" alt="Buyer attachment" class="h-16 w-16 object-cover rounded-xl border border-indigo-200 shadow-xs" />
+                          </a>`
+                        : ''
+                    }
+                  </div>`
+                : ''
+            }
+
+            <!-- Bottom Row: Total & Payment Method -->
+            <div class="flex items-center justify-between pt-2 text-sm">
+              <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl">
+                <i class="fa-solid fa-school mr-1"></i> Pay in the School Only
+              </span>
+              <div class="text-right">
+                <span class="text-xs text-slate-500 mr-1">Order Total:</span>
+                <span class="text-lg font-extrabold text-slate-900">${order.totalAmount} EGP</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleOrderStatus(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = order.status.includes('Completed')
+        ? 'Pending (Pay at School)'
+        : 'Completed (Paid at School)';
+      saveOrders();
+      renderAdminDashboard();
+      showToast('Order status updated!', 'success');
+    }
+
+    function clearAllOrdersPrompt() {
+      const before = orders.length;
+      orders = orders.filter(o => !o.status.includes('Completed'));
+      if (orders.length === before) {
+        showToast('No completed orders to clear.', 'info');
+        return;
+      }
+      saveOrders();
+      renderAdminDashboard();
+      showToast('Completed orders cleared.', 'success');
+    }
+
+    /**
+     * Admin Add / Edit / Stock Management
+     */
+    function handleAdminImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      compressImageFile(file, 600, 0.8, (dataUrl) => {
+        adminUploadedImageData = dataUrl;
+        document.getElementById('prod-image-url').value = '';
+        showAdminImagePreview(dataUrl);
+      });
+    }
+
+    function handleAdminImageUrlInput(url) {
+      if (url.trim()) {
+        adminUploadedImageData = '';
+        showAdminImagePreview(url.trim());
+      } else if (!adminUploadedImageData) {
+        clearAdminImage();
+      }
+    }
+
+    function showAdminImagePreview(src) {
+      const box = document.getElementById('admin-image-preview-box');
+      const img = document.getElementById('admin-image-preview');
+      img.src = src;
+      box.classList.remove('hidden');
+    }
+
+    function clearAdminImage() {
+      adminUploadedImageData = '';
+      document.getElementById('prod-image-file').value = '';
+      document.getElementById('prod-image-url').value = '';
+      document.getElementById('admin-image-preview-box').classList.add('hidden');
+    }
+
+    document.getElementById('admin-product-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const editId = document.getElementById('edit-product-id').value;
+      const name = document.getElementById('prod-name').value.trim();
+      const price = parseFloat(document.getElementById('prod-price').value);
+      const stock = parseInt(document.getElementById('prod-stock').value, 10);
+      const category = document.getElementById('prod-category').value;
+      const urlInput = document.getElementById('prod-image-url').value.trim();
+
+      if (!name || isNaN(price) || isNaN(stock)) return;
+
+      if (editId) {
+        const existing = products.find(p => p.id === editId);
+        if (existing) {
+          existing.name = name;
+          existing.price = price;
+          existing.stock = stock;
+          existing.category = category;
+          if (adminUploadedImageData) {
+            existing.image = adminUploadedImageData;
+          } else if (urlInput) {
+            existing.image = urlInput;
+          }
+          showToast(`Updated "${name}" (Available: ${stock})`, 'success');
+        }
+      } else {
+        const imageSrc = adminUploadedImageData || urlInput || makeProductSVG('#eef2ff', '#4f46e5', '🛍️', name.slice(0, 18));
+        const newProd = {
+          id: 'prod-' + Date.now(),
+          name,
+          price,
+          stock,
+          category,
+          image: imageSrc
+        };
+        products.unshift(newProd);
+        showToast(`Added "${name}" with ${stock} items in stock!`, 'success');
+      }
+
+      saveProducts();
+      resetProductForm();
+      renderAdminDashboard();
+      renderStoreProducts();
+    });
+
+    function editProduct(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+
+      document.getElementById('edit-product-id').value = prod.id;
+      document.getElementById('prod-name').value = prod.name;
+      document.getElementById('prod-price').value = prod.price;
+      document.getElementById('prod-stock').value = prod.stock;
+      document.getElementById('prod-category').value = prod.category;
+
+      adminUploadedImageData = '';
+      if (prod.image && prod.image.startsWith('http')) {
+        document.getElementById('prod-image-url').value = prod.image;
+      } else {
+        document.getElementById('prod-image-url').value = '';
+      }
+      showAdminImagePreview(prod.image);
+
+      document.getElementById('product-form-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 mr-1.5"></i> Edit Product / تعديل المنتج`;
+      document.getElementById('product-submit-btn').innerHTML = `<i class="fa-solid fa-save"></i> <span>Update Product / تحديث</span>`;
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+      switchAdminTab('products');
+    }
+
+    function resetProductForm() {
+      document.getElementById('admin-product-form').reset();
+      document.getElementById('edit-product-id').value = '';
+      clearAdminImage();
+      document.getElementById('product-form-title').innerHTML = `<i class="fa-solid fa-plus-circle text-brand-600 mr-1.5"></i> Add New Product / إضافة منتج`;
+      document.getElementById('product-submit-btn').innerHTML = `<i class="fa-solid fa-check"></i> <span>Save Product / حفظ المنتج</span>`;
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+    }
+
+    function adjustProductStock(productId, delta) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.stock = Math.max(0, Number(prod.stock) + delta);
+      saveProducts();
+      renderAdminDashboard();
+      renderStoreProducts();
+    }
+
+    function deleteProduct(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+      products = products.filter(p => p.id !== productId);
+      cart = cart.filter(c => c.productId !== productId);
+      saveProducts();
+      updateCartUI();
+      renderAdminDashboard();
+      renderStoreProducts();
+      showToast(`Deleted "${prod.name}"`, 'info');
+    }
+
+    function renderAdminInventory() {
+      const container = document.getElementById('admin-inventory-list');
+      const totalUnits = products.reduce((sum, p) => sum + Number(p.stock), 0);
+      document.getElementById('inventory-total-badge').textContent = `${products.length} Products • ${totalUnits} Total Units`;
+
+      if (products.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">No products in inventory yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = products.map(prod => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${prod.image}" alt="${escapeHTML(prod.name)}" class="w-14 h-14 rounded-xl object-cover bg-white border border-slate-200 shrink-0" />
+            <div class="min-w-0">
+              <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHTML(prod.name)}</h4>
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <span class="text-xs font-extrabold text-brand-600">${prod.price} EGP</span>
+                <span class="text-[11px] text-slate-400">• ${escapeHTML(prod.category)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stock Counter & Quick Actions -->
+          <div class="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60">
+            <!-- Available Quantity Display -->
+            <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1">
+              <button onclick="adjustProductStock('${prod.id}', -1)" title="Decrease stock" class="w-6 h-6 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs">-</button>
+              <span class="px-2 text-xs font-extrabold ${prod.stock === 0 ? 'text-rose-600' : 'text-emerald-700'}">
+                الكمية: ${prod.stock}
+              </span>
+              <button onclick="adjustProductStock('${prod.id}', 1)" title="Increase stock" class="w-6 h-6 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs">+</button>
+            </div>
+
+            <button
+              onclick="editProduct('${prod.id}')"
+              title="Edit Product"
+              class="w-8 h-8 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 flex items-center justify-center text-xs transition"
+            >
+              <i class="fa-solid fa-pen"></i>
+            </button>
+
+            <button
+              onclick="deleteProduct('${prod.id}')"
+              title="Delete Product"
+              class="w-8 h-8 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center text-xs transition"
+            >
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * Utility: Compress uploaded images so localStorage stays fast and clean
+     */
+    function compressImageFile(file, maxWidth, quality, callback) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /**
+     * Utility: Escape HTML to prevent XSS
+     */
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
